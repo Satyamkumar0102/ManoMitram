@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>ManoMitram – Chat</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<style>
+/* ===========================
+   BASE
+=========================== */
+body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: #f4f7fb;
+    color: #0b1220;
+}
+
+.app-shell {
+    display: flex;
+    height: 100vh;
+}
+
+/* ===========================
+   SIDEBAR
+=========================== */
+.sidebar {
+    width: 260px;
+    background: linear-gradient(180deg, #0f172a, #1e293b);
+    color: white;
+    padding: 18px 14px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 2px 0 10px rgba(0,0,0,0.08);
+}
+
+.sidebar h3 {
+    margin: 0 0 16px;
+    font-size: 20px;
+    font-weight: 700;
+    background: linear-gradient(90deg, #38bdf8, #34d399);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.new-chat-btn {
+    background: linear-gradient(90deg, #2563eb, #38bdf8);
+    border: none;
+    padding: 12px;
+    color: #fff;
+    margin-bottom: 16px;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Chat list */
+.chat-item {
+    padding: 12px 14px;
+    background: rgba(15,23,42,0.9);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* ===========================
+   MAIN AREA
+=========================== */
+.main-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Header */
+header {
+    padding: 16px 24px;
+    background: linear-gradient(90deg, #eef4ff, #f8fbff);
+    border-bottom: 1px solid #dbe5f0;
+}
+
+header h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #2563eb;
+}
+
+/* ===========================
+   CHAT LAYOUT FIX (IMPORTANT)
+=========================== */
+main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0; /* REQUIRED */
+}
+
+/* Chat messages scroll here */
+.chat-window {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px;
+    background: linear-gradient(180deg, #f8fafc, #f1f5f9);
+}
+
+/* ===========================
+   CHAT BUBBLES
+=========================== */
+.bubble {
+    max-width: 68%;
+    padding: 14px 16px;
+    border-radius: 16px;
+    margin-bottom: 14px;
+    line-height: 1.45;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.bubble.user {
+    background: linear-gradient(90deg, #2563eb, #38bdf8);
+    color: white;
+    margin-left: auto;
+    border-bottom-right-radius: 6px;
+}
+
+.bubble.assistant {
+    background: #ffffff;
+    color: #0b1220;
+    margin-right: auto;
+    border-bottom-left-radius: 6px;
+}
+
+/* ===========================
+   INPUT BAR (FIXED)
+=========================== */
+.input-row {
+    display: flex;
+    padding: 14px 16px;
+    background: #ffffff;
+    border-top: 1px solid #dbe5f0;
+    position: sticky;
+    bottom: 0;
+}
+
+#userInput {
+    flex: 1;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid #dbe5f0;
+    font-size: 15px;
+}
+
+#sendBtn {
+    padding: 12px 20px;
+    background: linear-gradient(90deg, #2563eb, #38bdf8);
+    border: none;
+    color: white;
+    margin-left: 12px;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <h3>ManoMitram</h3>
+        <button class="new-chat-btn" onclick="startNewChat()">＋ New Chat</button>
+        <div id="chatList"></div>
+    </aside>
+
+    <!-- MAIN CHAT UI -->
+    <div class="main-wrapper">
+        <header>
+            <h2>ManoMitram – Chat</h2>
+        </header>
+
+        <main id="context"
+              data-username="{{ username }}"
+              data-conversation-id="{{ conversation_id }}">
+
+            <div class="chat-window" id="chatWindow"></div>
+
+            <div class="input-row">
+                <input id="userInput" type="text" placeholder="Share what's on your mind..." />
+                <button id="sendBtn">Send</button>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<script>
+const chatWindow = document.getElementById("chatWindow");
+const userInput = document.getElementById("userInput");
+const sendBtn = document.getElementById("sendBtn");
+const chatList = document.getElementById("chatList");
+
+const ctx = document.getElementById("context");
+let username = ctx.dataset.username;
+let conversationId = ctx.dataset.conversationId || null;
+
+/* UI helpers */
+function addBubble(role, text) {
+    const div = document.createElement("div");
+    div.className = `bubble ${role}`;
+    div.textContent = text;
+    chatWindow.appendChild(div);
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+}
+
+function clearChat() {
+    chatWindow.innerHTML = "";
+}
+
+/* Explicit new chat */
+function startNewChat() {
+    conversationId = null;
+    clearChat();
+}
+
+/* Load conversations + auto-open last chat */
+async function loadConversations(autoOpenLast = true) {
+    const res = await fetch(`/conversations?username=${encodeURIComponent(username)}`);
+    const data = await res.json();
+
+    chatList.innerHTML = "";
+    const conversations = data.conversations || [];
+
+    conversations.forEach((c, index) => {
+        const item = document.createElement("div");
+        item.className = "chat-item";
+
+        const title = document.createElement("span");
+        title.textContent = c.title;
+        title.onclick = () => {
+            conversationId = c.id;
+            loadChat(c.id);
+        };
+
+        const del = document.createElement("span");
+        del.textContent = "🗑️";
+        del.onclick = async (e) => {
+            e.stopPropagation();
+            if (!confirm("Delete this chat?")) return;
+            await deleteChat(c.id);
+        };
+
+        item.appendChild(title);
+        item.appendChild(del);
+        chatList.appendChild(item);
+
+        // Auto-open most recent chat after login
+        if (index === 0 && autoOpenLast && !conversationId) {
+            conversationId = c.id;
+            loadChat(c.id);
+        }
+    });
+}
+
+/* Load chat history */
+async function loadChat(id) {
+    const res = await fetch(`/history?conversation_id=${id}`);
+    const data = await res.json();
+
+    clearChat();
+    (data.history || []).forEach(m => addBubble(m.role, m.content));
+}
+
+/* Delete chat */
+async function deleteChat(id) {
+    await fetch(`/conversation/${id}`, { method: "DELETE" });
+    if (conversationId === id) {
+        startNewChat();
+    }
+    loadConversations(false);
+}
+
+/* Send message */
+async function sendMessage() {
+    const text = userInput.value.trim();
+    if (!text) return;
+
+    addBubble("user", text);
+    userInput.value = "";
+
+    const res = await fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            message: text,
+            username,
+            conversation_id: conversationId
+        })
+    });
+
+    const data = await res.json();
+    conversationId = data.conversation_id;
+    addBubble("assistant", data.reply);
+
+    loadConversations(false);
+}
+
+sendBtn.addEventListener("click", sendMessage);
+userInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") sendMessage();
+});
+
+/* INITIAL LOAD AFTER LOGIN */
+loadConversations(true);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!-- templates/signup.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Create account · ManoMitram</title>
+  <style>
+    :root{
+      --glass-bg: rgba(255, 255, 255, 0.6);
+      --glass-border: rgba(255, 255, 255, 0.35);
+      --text: #0f172a;
+      --muted: #475569;
+      --shadow: rgba(15, 23, 42, 0.25);
+    }
+
+    /* Page background */
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans",
+                   "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background:
+        radial-gradient(1200px 800px at 85% 10%, rgba(255,255,255,.7), transparent 60%),
+        radial-gradient(900px 600px at 10% 80%, rgba(255,255,255,.6), transparent 60%),
+        linear-gradient(135deg, #d7f3ee 0%, #cdeae5 45%, #c6e0dd 100%);
+      background-attachment: fixed;
+      position: relative;
+      overflow: hidden;
+    }
+    /* blurred bg image layer */
+    body::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: url('{{ url_for("static", filename="img/login_bg.jpg") }}');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      filter: blur(10px) brightness(0.95);
+      transform: scale(1.05);
+      z-index: -1;
+    }
+
+    .card{
+      width:min(92vw, 360px);
+      padding: 36px 38px 34px;
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      box-shadow:
+        0 20px 50px var(--shadow),
+        inset 0 1px 0 rgba(255,255,255,.25);
+      position: relative;
+    }
+
+    h1{
+      margin: 4px 0 22px 0;
+      font-size: clamp(22px, 2.6vw, 32px);
+      line-height:1.2;
+      text-align:center;
+      font-weight: 800;
+      letter-spacing: .2px;
+    }
+
+    .field{ margin: 16px 0 18px; }
+    label{
+      display:block;
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    input{
+      width:90%;
+      border: 1px solid rgba(15,23,42,.08);
+      background: rgba(255,255,255,.9);
+      border-radius: 18px;
+      padding: 14px 16px;
+      font-size: 16px;
+      outline: none;
+      transition: box-shadow .2s ease, border-color .2s ease, transform .04s ease;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
+    }
+    input::placeholder{ color:#9aa4b2; }
+    input:focus{
+      border-color: rgba(99,102,241,.45);
+      box-shadow: 0 0 0 4px rgba(99,102,241,.15);
+      transform: translateY(-1px);
+      background: #fff;
+    }
+
+    .row{
+      margin-top: 6px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      flex-wrap:wrap;
+    }
+
+    .btn{
+      appearance:none;
+      border:0;
+      cursor:pointer;
+      padding: 12px 22px;
+      font-weight:700;
+      border-radius: 14px;
+      font-size:16px;
+      color:#fff;
+      background: linear-gradient(135deg, #6d5efc 0%, #b14dff 100%);
+      box-shadow:
+        0 10px 18px rgba(109,94,252,.32),
+        inset 0 1px 0 rgba(255,255,255,.35);
+      transition: transform .08s ease, box-shadow .2s ease, filter .2s ease;
+    }
+    .btn:hover{ filter: saturate(1.1); }
+    .btn:active{ transform: translateY(1px) scale(.995); }
+
+    .link{
+      margin-left:auto;
+      text-decoration:none;
+      font-weight:600;
+      color:#5457e0;
+    }
+    .link:hover{ text-decoration:underline; }
+
+    .error{
+      color:#b91c1c;
+      background: rgba(239,68,68,.08);
+      border:1px solid rgba(239,68,68,.25);
+      padding:10px 12px;
+      border-radius:12px;
+      font-size:14px;
+      margin-bottom:10px;
+    }
+
+    .card::after{
+      content:"";
+      position:absolute;
+      inset:auto 24px -24px 24px;
+      height:48px;
+      filter: blur(30px);
+      background: radial-gradient(120px 40px at 35% 50%, rgba(109,94,252,.35), transparent 60%),
+                  radial-gradient(120px 40px at 65% 50%, rgba(177,77,255,.35), transparent 60%);
+      z-index:-1;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Create account</h1>
+
+    {% if error %}
+      <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('signup') }}" novalidate>
+      {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+
+      <div class="field">
+        <label for="name">Full name</label>
+        <input
+          id="name"
+          name="name"
+          type="text"
+          placeholder="Your name"
+          value="{{ request.form.get('name','') }}"
+          required
+          autocomplete="name"
+        />
+      </div>
+
+      <div class="field">
+        <label for="email">Email</label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          placeholder="you@example.com"
+          value="{{ request.form.get('email','') }}"
+          required
+          autocomplete="email"
+        />
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          placeholder="Create a password"
+          required
+          autocomplete="new-password"
+        />
+      </div>
+
+      <div class="field">
+        <label for="confirm_password">Confirm password</label>
+        <input
+          id="confirm_password"
+          name="confirm_password"
+          type="password"
+          placeholder="Re-enter password"
+          required
+          autocomplete="new-password"
+        />
+      </div>
+
+      <div class="row">
+        <button class="btn" type="submit">Create account</button>
+        <a class="link" href="{{ url_for('login') }}">Log in</a>
+      </div>
+    </form>
+  </main>
+</body>
+</html>
