@@ -1,0 +1,27 @@
+# Sensitive files
+secret.key
+*.pkl
+manomitram.db
+
+# Virtual environment
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# IDE files
+.vscode/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Alembic versions (if generated)
+alembic/versions/*.py
